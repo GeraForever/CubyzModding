@@ -1,46 +1,72 @@
 const std = @import("std");
-
-pub const cubyz = @import("cubyz");
-pub const assets = cubyz.assets;
-pub const callback = cubyz.callback;
-pub const user = cubyz.user;
-pub const game = cubyz.game;
-pub const gui = cubyz.gui;
-pub const models = cubyz.models;
-pub const rotation = cubyz.rotation;
-pub const utils = cubyz.utils;
-pub const command = cubyz.command;
-pub const vec = cubyz.vec;
-pub const world = cubyz.world;
+const cubyz = @import("cubyz");
+const vec = cubyz.vec;
 const Vec3d = vec.Vec3d;
-const Vec3i = vec.Vec3i;
-const User = user.User;
-const Block = world.Block;
 
-const assetList = @import("build_options").assets;
+pub const main = cubyz.main;
 
-pub export fn loadAssets() void {
-	inline for(assetList) |asset| {
-		const content = @embedFile("assets/" ++ asset);
-		assets.registerAsset(asset, content);
-	}
+export fn on_load_assets() void {
+    if (!cubyz.requireModule("othermod")) return;
+
+    var out: std.Io.Writer.Allocating = .init(cubyz.allocator);
+    defer out.deinit();
+
+    std.zon.stringify.serialize(.{
+        .tags = .{.mineable},
+        .blockHealth = 50,
+        .blockResistance = 7,
+        .drops = .{
+            .{ .items = .{.auto} },
+        },
+        .rotation = "cubyz:stairs",
+        .model = "cubyz:cube",
+        .texture = "cubyz:iron_block",
+        .texture_top = "cubyz:mud",
+    }, .{ .whitespace = false }, &out.writer) catch {};
+
+    cubyz.assets.loadAsset("blocks/custom.zig.zon", out.written());
 }
 
-pub export fn registerCommands() void {
-	command.registerCommand(@import("commands/calc.zig").execute, "calc", "Calculate equation", "/calc <equation>");
-	command.registerCommand(@import("commands/cat.zig").execute, "cat", "Repeats the player", "/cat <text>");
-	command.registerCommand(@import("commands/damage.zig").execute, "damage", "Damages the player", "/damage <amount>");
-	command.registerCommand(@import("commands/up.zig").execute, "up", "Moves the player up and places glass below", "/up <height>");
+export fn on_register_commands() void {
+    cubyz.command.registerCommand(
+        "hello",
+        "repeats what you say",
+        "/hello <text>",
+        "/command/hello",
+        &helloCommand,
+        null
+    );
+
+    cubyz.command.registerCommand(
+        "up",
+        "moves you up n blocks",
+        "/up <distance>",
+        "/command/up",
+        &upCommand,
+        null
+    );
 }
 
-pub export fn registerRotationModes() void {
-	rotation.registerRotationMode(@import("rotations/custom_dir.zig"));
+fn helloCommand(source: cubyz.command.Source, data: []const u8, _: ?*anyopaque) void {
+    const name = switch (source) {
+        .user => |u| u.name(cubyz.allocator) catch unreachable,
+        .server => cubyz.allocator.dupe(u8, "server") catch unreachable,
+    };
+    const msg = cubyz.allocator.print("Hello from {s}§#ffffff: '{s}'", .{name, data}) catch unreachable;
+    defer cubyz.allocator.free(data);
+    cubyz.server.sendMessage(msg);
 }
 
-pub export fn registerWindows() void {
-	gui.registerWindow(@import("gui/testgui.zig"));
-}
-
-pub export fn initTouchBlockCallback() void {
-	callback.registerTouchBlockCallback(@import("callbacks/block/touch/launch.zig"));
+fn upCommand(source: cubyz.command.Source, data: []const u8, _: ?*anyopaque) void {
+    if (source == .server) {
+        source.sendMessage("#ff0000Command cannot be run without a user");
+        return;
+    }
+    const distance = std.fmt.parseInt(u32, data, 0) catch {
+        source.sendMessage("#ff0000Illegal distance, expected number.");
+        return;
+    };
+    const pos = source.user.position();
+    const newPosition = pos + Vec3d{0, 0, @floatFromInt(distance)};
+    source.user.teleport(newPosition);
 }

@@ -1,5 +1,10 @@
-pub fn registerAsset(name: []const u8, content: []const u8) void {
-	registerAssetImpl(name.ptr, name.len, content.ptr, content.len);
-}
+extern "cubyz" fn load_asset(
+    path_ptr: [*]const u8,
+    path_len: usize,
+    ptr: [*]const u8,
+    len: usize,
+) void;
 
-extern fn registerAssetImpl(namePtr: [*]const u8, nameLen: u32, contentPtr: [*]const u8, contentLen: u32) void;
+pub fn loadAsset(path: []const u8, data: []const u8) void {
+    load_asset(path.ptr, path.len, data.ptr, data.len);
+}
