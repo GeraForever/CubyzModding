@@ -2,6 +2,8 @@ const std = @import("std");
 const cubyz = @import("cubyz");
 const vec = cubyz.vec;
 const Vec3d = vec.Vec3d;
+const Vec3i = vec.Vec3i;
+const Vec2f = vec.Vec2f;
 
 pub const main = cubyz.main;
 
@@ -22,9 +24,40 @@ export fn on_load_assets() void {
         .model = "cubyz:cube",
         .texture = "cubyz:iron_block",
         .texture_top = "cubyz:mud",
+        .onInteract = .{
+            .type = .open_window,
+            .name = "modding:custom_window"
+        },
     }, .{ .whitespace = false }, &out.writer) catch {};
 
     cubyz.assets.loadAsset("blocks/custom.zig.zon", out.written());
+}
+
+export fn on_register_windows() void {
+    cubyz.ui.registerWindow(
+        custom_window,
+        customWindowOpen,
+        customWindowClose
+    );
+}
+
+var custom_window: cubyz.ui.WindowInfo = .{
+    .id = "modding:custom_window",
+	.contentSize = vec.Vec2f{64*8, 64*4},
+	.closeIfMouseIsGrabbed = true,
+};
+
+fn customWindowOpen(id: cubyz.ui.WindowId) void {
+    const padding: f32 = 8;
+    id.setRoot(cubyz.ui.Label.init(.{padding, 16 + padding}, 256, "Hello from wasm", .center));
+    id.setContentSize(id.getRoot().?.pos() + id.getRoot().?.size() + Vec2f{padding, padding});
+    cubyz.ui.updateWindowPositions();
+    std.debug.print("Custom window opened\n", .{});
+}
+
+fn customWindowClose(id: cubyz.ui.WindowId) void {
+    id.getRoot().?.deinit();
+    std.debug.print("Custom window closed\n", .{});
 }
 
 export fn on_register_commands() void {
@@ -40,7 +73,9 @@ export fn on_register_commands() void {
     cubyz.command.registerCommand(
         "up",
         "moves you up n blocks",
-        "/up <distance>",
+        \\/up <distance>
+        \\/up <distance> <block>
+        ,
         "/command/up",
         &upCommand,
         null
@@ -62,11 +97,20 @@ fn upCommand(source: cubyz.command.Source, data: []const u8, _: ?*anyopaque) voi
         source.sendMessage("#ff0000Command cannot be run without a user");
         return;
     }
-    const distance = std.fmt.parseInt(u32, data, 0) catch {
-        source.sendMessage("#ff0000Illegal distance, expected number.");
+    var splitter = std.mem.splitScalar(u8, data, ' ');
+    const distance = std.fmt.parseInt(i32, splitter.next() orelse {
+        source.sendMessage("#ff0000Distance parameter missing");
+        return;
+    }, 0) catch {
+        source.sendMessage("#ff0000Illegal distance, expected number");
+        return;
+    };
+    const block = cubyz.block.getBlock(if (splitter.next()) |id| id else "cubyz:glass/white") catch {
+        source.sendMessage("#ff0000Invalid block id");
         return;
     };
     const pos = source.user.position();
     const newPosition = pos + Vec3d{0, 0, @floatFromInt(distance)};
     source.user.teleport(newPosition);
+    cubyz.world.setBlock(@floor(newPosition - Vec3d {0, 0, 1}), block);
 }

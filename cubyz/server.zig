@@ -15,12 +15,12 @@ pub const User = enum(u32) {
         return data;
     }
 
-    extern "cubyz" fn user_get_position(user: u32, x: *f64, y: *f64, z: *f64) void;
+    extern "cubyz" fn user_get_position(user: u32, res: [*]f64) void;
 
     pub fn position(self: User) Vec3d {
         var pos: [3]f64 = undefined;
-        user_get_position(@intFromEnum(self), &pos[0], &pos[1], &pos[2]);
-        return @as(Vec3d, pos);
+        user_get_position(@intFromEnum(self), &pos);
+        return pos;
     }
 
     extern "cubyz" fn user_teleport(user: u32, x: f64, y: f64, z: f64) void;

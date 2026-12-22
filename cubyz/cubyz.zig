@@ -3,6 +3,9 @@ const std = @import("std");
 pub const server = @import("server.zig");
 pub const command = @import("command.zig");
 pub const assets = @import("assets.zig");
+pub const block = @import("block.zig");
+pub const world = @import("world.zig");
+pub const ui = @import("ui.zig");
 pub const vec = @import("vec.zig");
 
 pub var allocator: std.mem.Allocator = undefined;
