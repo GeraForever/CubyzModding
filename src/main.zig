@@ -37,7 +37,7 @@ export fn on_register_windows() void {
     cubyz.ui.registerWindow(
         custom_window,
         customWindowOpen,
-        customWindowClose
+        customWindowClose,
     );
 }
 
@@ -47,9 +47,40 @@ var custom_window: cubyz.ui.WindowInfo = .{
 	.closeIfMouseIsGrabbed = true,
 };
 
+const WinData = struct {
+    count: u32 = 0,
+    button: cubyz.ui.Button = undefined,
+    id: cubyz.ui.WindowId = undefined
+};
+
+export fn updateButtonText(data: ?*anyopaque) void {
+    const window_data: *WinData = @alignCast(@ptrCast(data.?));
+    window_data.count += 1;
+
+    const new_text = cubyz.allocator.print("Counter: {d}", .{window_data.count}) catch unreachable;
+
+    window_data.button.innerLabel().updateText(new_text);
+}
+
 fn customWindowOpen(id: cubyz.ui.WindowId) void {
+    const data = cubyz.allocator.create(WinData) catch unreachable;
+    data.* = .{
+        .count = 0,
+        .id = id,
+    };
+
+    id.setData(data);
+
     const padding: f32 = 8;
-    id.setRoot(cubyz.ui.Label.init(.{padding, 16 + padding}, 256, "Hello from wasm", .center));
+
+    const button = cubyz.ui.Button.initText(.{padding, 16 + padding}, 256, "Press me to count", .{
+        .callback = updateButtonText,
+        .data = data
+    });
+
+    data.button = button;
+
+    id.setRoot(button.component);
     id.setContentSize(id.getRoot().?.pos() + id.getRoot().?.size() + Vec2f{padding, padding});
     cubyz.ui.updateWindowPositions();
     std.debug.print("Custom window opened\n", .{});
@@ -57,7 +88,9 @@ fn customWindowOpen(id: cubyz.ui.WindowId) void {
 
 fn customWindowClose(id: cubyz.ui.WindowId) void {
     id.getRoot().?.deinit();
-    std.debug.print("Custom window closed\n", .{});
+
+    const window_data: *WinData = @ptrCast(@alignCast(id.getData().?));
+    cubyz.allocator.destroy(window_data);
 }
 
 export fn on_register_commands() void {

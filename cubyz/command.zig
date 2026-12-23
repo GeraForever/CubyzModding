@@ -15,7 +15,7 @@ extern "cubyz" fn register_command(
     usage_len: usize,
     perm_ptr: [*]const u8,
     perm_len: usize,
-    callback_ptr: *const fn(u32, [*]const u8, usize, ?*anyopaque) callconv(.{ .wasm_mvp = .{} }) void,
+    callback_ptr: *const fn(u32, [*]const u8, usize, ?*anyopaque) callconv(.c) void,
     callback_data: *anyopaque,
 ) void;
 

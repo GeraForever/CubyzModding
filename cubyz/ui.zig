@@ -4,6 +4,7 @@ const cubyz = @import("cubyz.zig");
 const vec = @import("vec.zig");
 const Vec2f = vec.Vec2f;
 
+pub const Button = @import("components/Button.zig");
 pub const Label = @import("components/Label.zig");
 
 pub const Component = enum(u32) {
@@ -56,6 +57,9 @@ pub const WindowId = enum(u32) {
 
     extern "cubyz" fn window_set_id(id: u32, ptr: [*]const u8, len: usize) void;
     extern "cubyz" fn window_get_id(id: u32, ptr: [*]u8, capacity: usize) u32;
+
+    extern "cubyz" fn window_set_data(id: u32, data: ?*anyopaque) void;
+    extern "cubyz" fn window_get_data(id: u32) ?*anyopaque;
 
     extern "cubyz" fn window_set_show_title_bar(id: u32, value: bool) void;
     extern "cubyz" fn window_get_show_title_bar(id: u32) bool;
@@ -178,6 +182,14 @@ pub const WindowId = enum(u32) {
         const data = try allocator.alloc(u8, len);
         _ = window_get_id(@intFromEnum(self), data.ptr, data.len);
         return data;
+    }
+
+    pub fn setData(self: WindowId, data: ?*anyopaque) void {
+        window_set_data(@intFromEnum(self), data);
+    }
+
+    pub fn getData(self: WindowId) ?*anyopaque {
+        return window_get_data(@intFromEnum(self));
     }
 
     pub fn setShowTitleBar(self: WindowId, value: bool) void {
