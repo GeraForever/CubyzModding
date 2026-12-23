@@ -35,17 +35,15 @@ export fn on_load_assets() void {
 
 export fn on_register_windows() void {
     cubyz.ui.registerWindow(
-        custom_window,
+        .{
+            .id = "modding:custom_window",
+            .contentSize = vec.Vec2f{64*8, 64*4},
+            .closeIfMouseIsGrabbed = true,
+        },
         customWindowOpen,
         customWindowClose,
     );
 }
-
-var custom_window: cubyz.ui.WindowInfo = .{
-    .id = "modding:custom_window",
-	.contentSize = vec.Vec2f{64*8, 64*4},
-	.closeIfMouseIsGrabbed = true,
-};
 
 const WinData = struct {
     count: u32 = 0,
@@ -83,7 +81,6 @@ fn customWindowOpen(id: cubyz.ui.WindowId) void {
     id.setRoot(button.component);
     id.setContentSize(id.getRoot().?.pos() + id.getRoot().?.size() + Vec2f{padding, padding});
     cubyz.ui.updateWindowPositions();
-    std.debug.print("Custom window opened\n", .{});
 }
 
 fn customWindowClose(id: cubyz.ui.WindowId) void {
