@@ -47,7 +47,7 @@ export fn on_register_windows() void {
 
 const WinData = struct {
     count: u32 = 0,
-    button: cubyz.ui.Button = undefined,
+    label: cubyz.ui.Label = undefined,
     id: cubyz.ui.WindowId = undefined
 };
 
@@ -57,7 +57,7 @@ export fn updateButtonText(data: ?*anyopaque) void {
 
     const new_text = cubyz.allocator.print("Counter: {d}", .{window_data.count}) catch unreachable;
 
-    window_data.button.innerLabel().updateText(new_text);
+    window_data.label.updateText(new_text);
 }
 
 fn customWindowOpen(id: cubyz.ui.WindowId) void {
@@ -71,14 +71,21 @@ fn customWindowOpen(id: cubyz.ui.WindowId) void {
 
     const padding: f32 = 8;
 
-    const button = cubyz.ui.Button.initText(.{padding, 16 + padding}, 256, "Press me to count", .{
+    const list = cubyz.ui.VerticalList.init(.{padding, 16 + padding}, 256, 8);
+
+    list.add(cubyz.ui.Button.initText(.{0, 0}, 256, "Press me to count", .{
         .callback = updateButtonText,
         .data = data
-    });
+    }).component);
 
-    data.button = button;
+    const label = cubyz.ui.Label.init(.{0, 0}, 256, "Counter: 0", .center);
+    list.add(label.component);
 
-    id.setRoot(button.component);
+    data.label = label;
+
+    list.finish(.center);
+
+    id.setRoot(list.component);
     id.setContentSize(id.getRoot().?.pos() + id.getRoot().?.size() + Vec2f{padding, padding});
     cubyz.ui.updateWindowPositions();
 }

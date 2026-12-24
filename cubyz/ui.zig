@@ -6,6 +6,13 @@ const Vec2f = vec.Vec2f;
 
 pub const Button = @import("components/Button.zig");
 pub const Label = @import("components/Label.zig");
+pub const VerticalList = @import("components/VerticalList.zig");
+
+pub const Alignment = enum(u8) {
+    left = 0,
+    center = 1,
+    right = 2,
+};
 
 pub const Component = enum(u32) {
     _,
